@@ -110,6 +110,22 @@ test("public configuration hides a swapped secret and privileged JWT", async (t)
     });
   }
 });
+test("public configuration rejects an unrelated key and an authenticated JWT", async (t) => {
+  const env = globalThis.__bincheckTestEnv;
+  const original = env.SUPABASE_PUBLISHABLE_KEY;
+  t.after(() => {
+    env.SUPABASE_PUBLISHABLE_KEY = original;
+  });
+  const authenticatedJwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"authenticated"}').toString("base64url")}.sig`;
+  for (const key of ["sk-unrelated-api-key", authenticatedJwt]) {
+    env.SUPABASE_PUBLISHABLE_KEY = key;
+    assert.deepEqual(await (await productApi(req("config"))).json(), {
+      ready: false,
+      url: "",
+      key: "",
+    });
+  }
+});
 test("anonymous and unverified users cannot contribute", async () => {
   user = null;
   assert.equal(

@@ -251,6 +251,27 @@ async function main() {
     url,
     "/storage/v1/object/public/facility-evidence/nonexistent",
     [400, 401, 403, 404],
+    {
+      async validate(response) {
+        if (response.status === 401 || response.status === 403) return;
+
+        const { error, message } = (await response.json()) ?? {};
+        const details = [error, message].filter(
+          (value) => typeof value === "string",
+        );
+        if (details.some((value) => /\bobject not found\b/i.test(value)))
+          return "public endpoint reported Object not found";
+        if (
+          error !== "Bucket not found" &&
+          !(
+            typeof message === "string" && /\bbucket not found\b/i.test(message)
+          )
+        )
+          return (
+            "HTTP " + response.status + " without a Bucket not found error"
+          );
+      },
+    },
   );
 }
 

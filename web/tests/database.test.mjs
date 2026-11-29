@@ -241,3 +241,114 @@ test("rate limit prunes expired buckets and resets a reused key", async () => {
   );
   assert.equal((await hit(1)).rows[0].ok, false);
 });
+
+test("hardening migration upgrades the legacy schema inside an outer transaction", async (t) => {
+  const migration = await readFile(
+    "../supabase/migrations/20261129_harden_product.sql",
+    "utf8",
+  );
+  // Ignore comments and dollar-quoted bodies when checking for transaction statements.
+  const sql = migration.replace(
+    /--[^\r\n]*|\/\*[\s\S]*?\*\/|\$(\w*)\$[\s\S]*?\$\1\$/g,
+    "",
+  );
+  assert.doesNotMatch(sql, /(?:^|;)\s*(?:begin|commit)\s*;/i);
+
+  const legacyDb = new PGlite();
+  t.after(() => legacyDb.close());
+  await legacyDb.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role bypassrls;
+    create schema auth;
+    create table auth.users(id uuid primary key);
+    create schema storage;
+    create table storage.buckets(
+      id text primary key, name text, public boolean,
+      file_size_limit bigint, allowed_mime_types text[]
+    );
+  `);
+  await legacyDb.exec(
+    await readFile("../supabase/migrations/20261120_product.sql", "utf8"),
+  );
+  // The baseline migration now includes the hardening. Recreate the legacy schema.
+  await legacyDb.exec(`
+    alter table public.bc_facilities drop constraint bc_facilities_photo_id_fkey;
+    alter table public.bc_observations drop constraint bc_observations_check;
+    drop index public.bc_facilities_photo_id_idx, public.bc_observations_photo_id_idx,
+      public.bc_observations_reviewer_id_idx, public.bc_photos_owner_id_idx;
+    alter function public.bc_rate_limit(text, integer, timestamptz) set search_path = public;
+    alter function public.bc_review(uuid, uuid, text, text, boolean) set search_path = public;
+    grant execute on function public.bc_rate_limit(text, integer, timestamptz) to public;
+    grant execute on function public.bc_review(uuid, uuid, text, text, boolean) to anon;
+  `);
+
+  for (let run = 0; run < 2; run++) {
+    await legacyDb.exec("begin; savepoint before_hardening;");
+    await legacyDb.exec(migration);
+    await legacyDb.exec("release savepoint before_hardening; commit;");
+  }
+
+  const constraints = await legacyDb.query(`
+    select conname, convalidated from pg_catalog.pg_constraint
+    where (conrelid = 'public.bc_facilities'::regclass and conname = 'bc_facilities_photo_id_fkey')
+       or (conrelid = 'public.bc_observations'::regclass and conname = 'bc_observations_check')
+    order by conname
+  `);
+  assert.deepEqual(constraints.rows, [
+    { conname: "bc_facilities_photo_id_fkey", convalidated: true },
+    { conname: "bc_observations_check", convalidated: true },
+  ]);
+
+  const indexes = [
+    "bc_facilities_photo_id_idx",
+    "bc_observations_photo_id_idx",
+    "bc_observations_reviewer_id_idx",
+    "bc_photos_owner_id_idx",
+  ];
+  const { rows: indexRows } = await legacyDb.query(
+    `select indexname from pg_catalog.pg_indexes
+     where schemaname = 'public' and indexname = any($1::text[])
+     order by indexname`,
+    [indexes],
+  );
+  assert.deepEqual(
+    indexRows.map(({ indexname }) => indexname),
+    indexes,
+  );
+
+  const { rows: rpcs } = await legacyDb.query(`
+    select proname, prosecdef, proconfig,
+      pg_catalog.has_function_privilege('anon', oid, 'EXECUTE') as anon_execute
+    from pg_catalog.pg_proc
+    where oid in (
+      'public.bc_rate_limit(text, integer, timestamptz)'::regprocedure,
+      'public.bc_review(uuid, uuid, text, text, boolean)'::regprocedure
+    )
+    order by proname
+  `);
+  assert.deepEqual(
+    rpcs.map(({ proname }) => proname),
+    ["bc_rate_limit", "bc_review"],
+  );
+  for (const { proname, prosecdef, proconfig, anon_execute } of rpcs) {
+    assert.equal(prosecdef, true, proname);
+    assert.ok(proconfig?.includes('search_path=""'), proname);
+    assert.equal(anon_execute, false, proname);
+  }
+
+  const expiry = "2099-01-01T00:00:00Z";
+  for (const args of [
+    [null, 1, expiry],
+    ["upgrade", null, expiry],
+    ["upgrade", 1, null],
+    ["upgrade", 0, expiry],
+    ["upgrade", -1, expiry],
+  ]) {
+    const { rows } = await legacyDb.query(
+      "select public.bc_rate_limit($1,$2,$3) as ok",
+      args,
+    );
+    assert.equal(rows[0].ok, false, JSON.stringify(args));
+  }
+});
