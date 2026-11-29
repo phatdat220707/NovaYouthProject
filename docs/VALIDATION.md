@@ -6,10 +6,11 @@ Verified the `feat/product-release` Personal Edition workspace locally (Node.js 
 
 | Check | Result |
 | --- | --- |
-| `npm test` (`api`, `database` via PGlite, `policy`) | Passed: 37/37 tests (including empty `search_path` check on `SECURITY DEFINER` RPCs) |
+| `npm test` (`api`, `database` via PGlite, `policy`) | Passed: 39/39 tests (including empty `search_path` check on `SECURITY DEFINER` RPCs, PGlite upgrade rehearsal of `20261129_harden_product.sql`, and publishable-key allowlist API check) |
 | `npm run lint:product` | Passed: 0 errors, 5 existing warnings (`--max-warnings 5`) |
 | `npx tsc --noEmit --incremental false` | Passed |
 | `npm run build` (`vinext build`) | Passed: client, RSC, and SSR Worker bundles generated |
+| GitHub Actions CI (`ubuntu-latest`) | Passed: Run `46281722315` (`de82362`) and Run `46282867647` (`246440c`) green across `npm test`, `lint:product`, `tsc`, and `vinext build` |
 | `sanitizePhoto` on `web/public/samples/historical-bin.jpg` | Passed: stripped 656 bytes of JPEG metadata (`402,057` → `401,401` bytes) |
 | Built Worker HTTP smoke test (`wrangler dev --config dist/server/wrangler.json --local`) | Passed: `GET /` (200 + security headers), `GET /api/v2/config` (200, `ready: false`, `no-store`), `GET /api/v2/facilities` (503 unconfigured), `GET /api/facilities` & `POST /api/session` (410 retired), `/vendor/leaflet.js`, `/vendor/leaflet.css`, `/favicon.svg` (200) |
 | Live migration `20261129_harden_product.sql` on `rkeinzqdgrkydkdnwhxl` | Applied & verified (version `20261129151325`): both constraints validated, all 4 FK indexes created (clearing all `unindexed_foreign_keys` Performance Advisors), both `SECURITY DEFINER` RPCs hardened with empty `search_path` and `service_role`-only grants, RLS and private `facility-evidence` bucket intact, temporary write OAuth token purged locally and MCP restored to `read_only=true` |
