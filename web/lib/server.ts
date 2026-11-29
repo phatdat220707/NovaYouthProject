@@ -7,7 +7,7 @@ type StoreStatement={bind(...v:unknown[]):StoreStatement;first<T=Record<string,u
 type Store={prepare(sql:string):StoreStatement;batch(statements:StoreStatement[]):Promise<unknown>};
 function db():Store{if(hasSupabase())return supabaseDb;if(!env.DB)throw new Error("DB unavailable");const local=env.DB;return {prepare:(sql:string)=>local.prepare(sql),batch:(statements:StoreStatement[])=>local.batch(statements as D1PreparedStatement[])};}
 function bucket(){if(hasSupabase())return supabaseBucket;if(!env.BUCKET)throw new Error("Storage unavailable");return env.BUCKET;}
-function secret(){return env.TEAM_ACCESS_CODE||process.env.TEAM_ACCESS_CODE||"";}
+function secret(){return (env as Cloudflare.Env & {TEAM_ACCESS_CODE?:string}).TEAM_ACCESS_CODE||process.env.TEAM_ACCESS_CODE||"";}
 export function json(data:unknown,status=200,headers:Record<string,string>={}){return Response.json(data,{status,headers:{"Cache-Control":"no-store",...headers}});}
 function fail(message:string,status=400):never{throw Object.assign(new Error(message),{status});}
 function text(value:unknown,max=500){return typeof value==="string"?value.trim().slice(0,max):"";}

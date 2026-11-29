@@ -1,5 +1,23 @@
 # Validation record
 
+## Personal Edition verification, 29 November 2026
+
+Verified the `feat/product-release` Personal Edition workspace locally (Node.js v24.18.0, npm 11.16.0):
+
+| Check | Result |
+| --- | --- |
+| `npm test` (`api`, `database` via PGlite, `policy`) | Passed: 37/37 tests (including empty `search_path` check on `SECURITY DEFINER` RPCs) |
+| `npm run lint:product` | Passed: 0 errors, 5 existing warnings (`--max-warnings 5`) |
+| `npx tsc --noEmit --incremental false` | Passed |
+| `npm run build` (`vinext build`) | Passed: client, RSC, and SSR Worker bundles generated |
+| `sanitizePhoto` on `web/public/samples/historical-bin.jpg` | Passed: stripped 656 bytes of JPEG metadata (`402,057` → `401,401` bytes) |
+| Built Worker HTTP smoke test (`wrangler dev --config dist/server/wrangler.json --local`) | Passed: `GET /` (200 + security headers), `GET /api/v2/config` (200, `ready: false`, `no-store`), `GET /api/v2/facilities` (503 unconfigured), `GET /api/facilities` & `POST /api/session` (410 retired), `/vendor/leaflet.js`, `/vendor/leaflet.css`, `/favicon.svg` (200) |
+| Live migration `20261129_harden_product.sql` on `rkeinzqdgrkydkdnwhxl` | Applied & verified (version `20261129151325`): both constraints validated, all 4 FK indexes created (clearing all `unindexed_foreign_keys` Performance Advisors), both `SECURITY DEFINER` RPCs hardened with empty `search_path` and `service_role`-only grants, RLS and private `facility-evidence` bucket intact, temporary write OAuth token purged locally and MCP restored to `read_only=true` |
+| Live local preview (`npm start` via `scripts/start-preview.mjs`) + `npm run verify:live` against `rkeinzqdgrkydkdnwhxl` | Passed: 15/15 checks (`GET /` 200 + security headers, `/api/v2/config` `ready: true`, `/api/v2/facilities` 200, unauthorized `401`/`403`, retired `/api/*` `410`, live `anon` PostgREST `bc_facilities` 200 and `bc_observations`/`bc_photos`/`bc_limits`/`bc_review`/`bc_rate_limit` 401, public Storage `facility-evidence` denied) |
+| Live non-mutating API & Auth settings verification | Passed: 17/17 checks (forged Bearer rejected live, `/api/v2/history` & `/api/v2/photos` live queries, all protected routes 401/403/410, live Storage private read denied); live `/auth/v1/settings` confirmed `email_enabled: true`, `disable_signup: false`, `mailer_autoconfirm: false` |
+
+Remaining manual/browser acceptance items before opening public use: verifying Supabase Auth dashboard settings not exposed publicly (12-character minimum password, exact production + local redirect URLs including `/?recovery=1`, and custom SMTP), interactive browser walkthrough of email signup/verification, password recovery, photo upload, admin approval/rejection, and post-deploy smoke checks on the production `bincheck-hk-personal` hostname.
+
 ## Portfolio cleanup, 20 November 2026
 
 Checked the GitHub handoff checkout independently of the original deployment:

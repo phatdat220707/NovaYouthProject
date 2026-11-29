@@ -1,31 +1,41 @@
-# Local setup and hosting
+# Run the personally owned release
 
-## Database
+This release uses a new Supabase project, individual accounts and `bc_` tables. The competition prototype at commit `a8839a9` used a shared team code; its credentials and database are not migrated.
 
-Create a fresh Supabase project. Run [the root SQL](../supabase/setup.sql) in its SQL editor to create tables, policies, the rate-limit RPC and the private `bin-evidence` bucket. The root SQL and `web/supabase/setup.sql` match: run only one. Policy creation is intended for a new project, not repeat execution against existing data.
+## 1. New database
 
-## Server configuration
+Create a project in your own Supabase organization. Keep Data API enabled, disable automatic grants to new tables, and enable automatic RLS. Run [the migration](../supabase/migrations/20261120_product.sql) once in the fresh project's SQL Editor. The migration supplies its own explicit grants, policies and privileged functions. `Success. No rows returned` is expected. The `facility-evidence` bucket must be private.
 
-From `web/`, copy `.dev.vars.example` to `.dev.vars`. On PowerShell:
+Do not run the older `supabase/setup.sql` for this release; it is retained only as competition history.
 
-```powershell
-Copy-Item .dev.vars.example .dev.vars
-```
+## 2. Email authentication
 
-| Setting | Purpose |
+In Supabase Authentication:
+
+- Enable email/password registration and **Confirm email**.
+- Set minimum password length to 12 characters.
+- Set Site URL to your app's exact origin and allow redirect URLs for that origin, `/` and `/?recovery=1`. Add the exact local development equivalents when testing.
+- Configure your own SMTP provider for public email delivery. Supabase's default sender has restrictions; configure and test delivery before opening public signup.
+- Verification and reset use PKCE. Open the email link in the same browser/device that requested it. If the verifier is absent, request a new link there.
+
+The app independently fetches the authenticated user from Supabase for every protected request. Email confirmation is mandatory. Administrator rights come from the server allowlist, never signup metadata.
+
+## 3. Private configuration
+
+From `web/`, copy `.dev.vars.example` to `.dev.vars` and fill it privately. This file is ignored by Git.
+
+| Setting | Value |
 | --- | --- |
-| `SUPABASE_URL` | Your project's Data API / Storage URL |
-| `SUPABASE_SECRET_KEY` | Server-only secret or legacy service-role key |
-| `TEAM_ACCESS_CODE` | Strong private code for contributor/reviewer access |
-| `MODEL_API_KEY` | Vision gateway key; optional for manual-review fallback |
+| `SUPABASE_URL` | New project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Browser-safe publishable key, or legacy anon key |
+| `SUPABASE_SECRET_KEY` | Server-only secret, or legacy service-role key |
+| `ADMIN_EMAILS` | Your verified administrator email; no former team members |
+| `MODEL_BASE_URL` | Optional HTTPS OpenAI-compatible base URL, including `/v1` if needed |
+| `MODEL_NAME` / `MODEL_API_KEY` | Optional vision model and server credential |
 
-No real credentials are included. Current browser code calls the server and does not need the legacy root example's browser Supabase keys. The storage bucket is hardcoded as `bin-evidence`; `SUPABASE_STORAGE_BUCKET` is not currently read.
+The browser receives only the project URL and publishable key. Never use a secret as the publishable key. Model settings can stay empty: manual photo review still works. No `.env` key is needed in a browser bundle.
 
-The competition source uses `https://zendigikey.shop/v1/chat/completions` with `claude-sonnet-5.5`. Provider availability/model naming have not been newly certified. To use another provider, adapt `assess()` in `web/lib/server.ts` for a compatible vision request. Keep credentials server-side. No personal API balance or purchase instructions belong in this repo.
-
-## Install, run and verify
-
-Requires Node.js 22.13+.
+## 4. Install and run
 
 ```sh
 cd web
@@ -33,28 +43,40 @@ npm ci
 npm run dev
 ```
 
-Use the printed local URL, normally localhost:5173. Allow browser geolocation to test GPS. Demo coordinates stay simulated regardless of your location.
+Use the exact local URL printed by the server. The map initially has no real facilities. Explore demo shows ten simulated points in a separate, read-only mode. Demo data is never inserted into the new database.
 
 ```sh
-npx tsc --noEmit
-npm run lint
+npm test
+npm run lint:product
+npx tsc --noEmit --incremental false
 npm run build
 ```
 
-This is Vinext/Vite on Workers, not a stock `next dev` deployment. The persistent backend needs Supabase configuration or explicitly configured D1/R2 bindings.
+Tests exercise validation, server authorization and the migration/permissions in an in-memory PostgreSQL runtime. They do not replace live Supabase Auth, Storage, SMTP and hosting acceptance.
 
-## Hosting
+## 5. Activate ownership and hosting
 
-The competition demo used Sites on Cloudflare-backed hosting. This repo does not include the original account/deployment credentials. The generic `.openai/hosting.json` has no project identifier or DB/storage bindings. Configure server secrets through your host. `npm run start` runs the built Worker locally; it does not publish a Site. Starter/runtime details are retained in `web/README.md`.
+Register and verify the allowlisted administrator account. Configure the same server environment values through your hosting service. Publishing requires access to the existing Site source repository; setting local variables does not update production.
 
-## Manual checks using your own test project
+The hosted competition version remains separate until the new release is deployed. The old shared code stops working only after deployment of this release: `/api/*` outside `/api/v2/*` responds 410. A public GitHub repo remains readable by anyone; repository visibility is different from write/admin rights.
 
-- All seed locations show Demo; details can be dismissed.
-- GPS granted/denied paths explain the distance origin. Values are straight-line estimates.
-- Anonymous visitors cannot upload, submit, review or read pending evidence.
-- Team uploads under 5 MB accept JPEG/PNG/WebP; AI runs only on Analyze Photo.
-- Pending new records stay hidden publicly, then appear after approval while retaining Demo.
-- Change reports retain observation history.
-- Disconnect after loading the list: Offline appears and writes pause. Offline map tiles are not expected.
+## Release acceptance
 
-Historical results and current reproducibility checks: [VALIDATION.md](VALIDATION.md).
+1. Verify signup email, signed-out verification, password recovery and signout in the target browsers.
+2. Anonymous and unverified visitors cannot submit or see pending photos.
+3. A normal contributor can submit but cannot review, even if their metadata claims to be an admin.
+4. A new submission stays hidden, persists across refresh and appears in its owner's submissions.
+5. The administrator reviews a photo and independently checks the location before approval; approval publishes one facility and its dated history. A second review gets a conflict.
+6. A missing/moved/obstructed report updates status without inventing new pin coordinates. Unavailable records have no directions action.
+7. Rejection remains visible only to the owner/admin; public history excludes contributor/reviewer identifiers and internal review notes.
+8. Public map pagination, GPS denial, narrow/mobile layout, cached list and offline write prevention work. Tile caching is not provided.
+9. Check GitHub collaborators, Supabase organization members, hosting editors, deployment tokens and secrets. Remove old access or rotate shared credentials where it actually exists.
+
+See [security boundaries](SECURITY.md) and [validation evidence](VALIDATION.md).
+
+## References
+
+- [Supabase passwords](https://supabase.com/docs/guides/auth/passwords)
+- [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+- [API keys](https://supabase.com/docs/guides/api/api-keys)
+- [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)

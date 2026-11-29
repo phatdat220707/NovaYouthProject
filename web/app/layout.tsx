@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "BinCheck HK — Find cigarette-disposal facilities",
-  description: "Explore disposal records and the evidence behind them. Nova Youth demonstration prototype.",
+  description: "Find checked cigarette-disposal facilities in Hong Kong, inspect photographic evidence and contribute dated observations.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

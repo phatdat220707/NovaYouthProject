@@ -1,8 +1,8 @@
-name: Typecheck and build
+name: Test, lint, typecheck and build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/product-release]
   pull_request:
 
 permissions:
@@ -24,5 +24,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run lint:product
       - run: npx tsc --noEmit --incremental false
       - run: npm run build
