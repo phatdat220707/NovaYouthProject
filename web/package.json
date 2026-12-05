@@ -15,7 +15,8 @@
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node scripts/e2e-browser.mjs",
     "verify:live": "node scripts/verify-live.mjs",
-    "lint:product": "eslint app/ProductApp.tsx app/page.tsx app/api lib/product --max-warnings 5"
+    "lint:product": "eslint app/ProductApp.tsx app/page.tsx app/api lib/product --max-warnings 5",
+    "check:backend": "node scripts/check-backend.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

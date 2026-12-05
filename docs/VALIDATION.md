@@ -1,5 +1,12 @@
 # Validation record
 
+## Recovery verification, 5 December 2026
+
+Recovered the personal configuration from the relocated laptop backup without changing the backup. Current branch matched `9ff4326`. Fresh install completed; 39/39 tests, TypeScript and production build passed. Product lint passed with the same five warnings. Live read-only checks passed: Auth settings and public facilities returned 200; direct observation and photo-table reads with the publishable key returned 401. No database writes were performed.
+
+Added `npm run check:backend` for read-only backend diagnosis without sending or printing the server secret, and corrected the release runbook variable from `SUPABASE_SERVICE_ROLE_KEY` to the actual `SUPABASE_SECRET_KEY`. Current machine localhost preview printed ready but requests failed from both execution contexts; browser acceptance remains unverified. SMTP configuration and production activation remain pending.
+
+
 ## Personal Edition verification, 29 November 2026
 
 Verified the `feat/product-release` Personal Edition workspace locally (Node.js v24.18.0, npm 11.16.0):

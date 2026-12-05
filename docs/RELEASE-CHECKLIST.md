@@ -35,7 +35,7 @@ npx wrangler whoami
 # 2. Configure production Worker secrets interactively (never in git or wrangler.json):
 npx wrangler secret put SUPABASE_URL --config dist/server/wrangler.json
 npx wrangler secret put SUPABASE_PUBLISHABLE_KEY --config dist/server/wrangler.json
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config dist/server/wrangler.json
+npx wrangler secret put SUPABASE_SECRET_KEY --config dist/server/wrangler.json
 npx wrangler secret put ADMIN_EMAILS --config dist/server/wrangler.json
 
 # 3. Deploy Worker `bincheck-hk-personal`:
