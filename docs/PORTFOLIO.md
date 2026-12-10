@@ -2,19 +2,16 @@
 
 ## Recommended CV entry
 
-**BinCheck HK | Full-stack hackathon project | November 2026**
-**Bronze, Nova Youth 2026 — HKU Station | Team of two**
+**BinCheck HK | Full-stack project | November 2026**
 
-- Co-built and deployed an AI-assisted facility-discovery prototype using React, TypeScript, Leaflet, Cloudflare Workers and Supabase.
-- Implemented photo submissions, structured vision-model assessments and a protected human-review workflow with shared database persistence and private image storage.
-- Added browser geolocation, distance estimates and observation history, demonstrated with 10 clearly labelled simulated locations near HKU.
+- Independently extended and deployed a React and TypeScript facility map with verified email accounts, private photo submissions and administrator-reviewed updates on Cloudflare Workers and Supabase.
+- Co-built the original two-person prototype awarded Bronze at Nova Youth 2026, HKU Station. It combined geolocation, AI-assisted photo assessments and a human review queue.
 
-GitHub: https://github.com/phatdat220707/NovaYouthProject
-Demo: https://bincheck-hk-nova-david.lonehoop2.chatgpt.site
+[Personal Edition source](https://github.com/phatdat220707/NovaYouthProject/tree/feat/product-release) · [Personal Edition demo](https://bincheck-hk-personal.bincheck-hk.workers.dev/)
 
 ## One-line version
 
-Co-built BinCheck HK, a Bronze-winning Nova Youth 2026 HKU prototype combining a geolocation map, AI-assisted photo assessment and human-reviewed facility updates (React, TypeScript, Cloudflare Workers, Supabase).
+Independently extended BinCheck HK, a Bronze-winning Nova Youth prototype, into a deployed map with private photo submissions and administrator-reviewed facility updates (React, TypeScript, Cloudflare Workers, Supabase).
 
 ## GitHub About description
 

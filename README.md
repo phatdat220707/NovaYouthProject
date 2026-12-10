@@ -4,9 +4,16 @@
 
 A Hong Kong map of checked cigarette-disposal facilities with photo observations and optional AI-assisted review. The Personal Edition is David's independent continuation of the prototype built by **David (Phat Dat Nguyen) and Biruk** for **Nova Youth 2026, HKU Station**. The team reported receiving **Bronze** after the competition on 14 November 2026.
 
-[Competition deployment](https://bincheck-hk-nova-david.lonehoop2.chatgpt.site) · [Architecture](docs/ARCHITECTURE.md) · [Setup](docs/SETUP.md) · [Security](docs/SECURITY.md) · [Pitch deck](docs/presentation/BinCheck-HK-Pitch.pptx)
+**[Open the Personal Edition demo](https://bincheck-hk-personal.bincheck-hk.workers.dev/)** · [Architecture](docs/ARCHITECTURE.md) · [Setup](docs/SETUP.md)
 
-![BinCheck HK competition demo. All map pins are simulated.](docs/assets/map-demo.png)
+Choose **Explore demo** to open the map and inspect the evidence behind a simulated pin. In the account-based version, a contributor submits a photo and location, a reviewer checks the submission, and the verified observation can then appear on the public map. The demo map is read-only.
+
+| Version | What it shows |
+| --- | --- |
+| **Personal Edition** | David's continuation with individual accounts, private evidence uploads and an administrator review queue. |
+| **Nova Youth prototype** | The two-person project that received Bronze at HKU Station. See the [competition deployment](https://bincheck-hk-nova-david.lonehoop2.chatgpt.site) and [pitch deck](docs/presentation/BinCheck-HK-Pitch.pptx). |
+
+![Screenshot of the original competition demo with simulated map pins.](docs/assets/map-demo.png)
 
 ## The problem
 
